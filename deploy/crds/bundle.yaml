@@ -8244,6 +8244,26 @@ spec:
                                       pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                                       type: string
                                   type: object
+                                spiffe:
+                                  description: |-
+                                    Optional SPIFFE selects the store's own SPIFFE identity as the JWT
+                                    credential. The controller fetches a JWT-SVID for this store object
+                                    from the SPIFFE Broker API and exchanges it with Vault using the
+                                    JWT/OIDC authentication method. The controller must be started with
+                                    the SPIFFE Broker API configured for this to work.
+                                  properties:
+                                    audiences:
+                                      description: |-
+                                        Audiences for the JWT-SVID. At least one is required.
+                                        The audience must match what the backend expects, e.g. `vault`
+                                        for Vault JWT auth.
+                                      items:
+                                        type: string
+                                      minItems: 1
+                                      type: array
+                                  required:
+                                    - audiences
+                                  type: object
                               required:
                                 - path
                               type: object
@@ -17245,6 +17265,26 @@ spec:
                                       pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                                       type: string
                                   type: object
+                                spiffe:
+                                  description: |-
+                                    Optional SPIFFE selects the store's own SPIFFE identity as the JWT
+                                    credential. The controller fetches a JWT-SVID for this store object
+                                    from the SPIFFE Broker API and exchanges it with Vault using the
+                                    JWT/OIDC authentication method. The controller must be started with
+                                    the SPIFFE Broker API configured for this to work.
+                                  properties:
+                                    audiences:
+                                      description: |-
+                                        Audiences for the JWT-SVID. At least one is required.
+                                        The audience must match what the backend expects, e.g. `vault`
+                                        for Vault JWT auth.
+                                      items:
+                                        type: string
+                                      minItems: 1
+                                      type: array
+                                  required:
+                                    - audiences
+                                  type: object
                               required:
                                 - path
                               type: object
@@ -20661,6 +20701,26 @@ spec:
                                           pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                                           type: string
                                       type: object
+                                    spiffe:
+                                      description: |-
+                                        Optional SPIFFE selects the store's own SPIFFE identity as the JWT
+                                        credential. The controller fetches a JWT-SVID for this store object
+                                        from the SPIFFE Broker API and exchanges it with Vault using the
+                                        JWT/OIDC authentication method. The controller must be started with
+                                        the SPIFFE Broker API configured for this to work.
+                                      properties:
+                                        audiences:
+                                          description: |-
+                                            Audiences for the JWT-SVID. At least one is required.
+                                            The audience must match what the backend expects, e.g. `vault`
+                                            for Vault JWT auth.
+                                          items:
+                                            type: string
+                                          minItems: 1
+                                          type: array
+                                      required:
+                                        - audiences
+                                      type: object
                                   required:
                                     - path
                                   type: object
@@ -23600,6 +23660,26 @@ spec:
                                   minLength: 1
                                   pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                                   type: string
+                              type: object
+                            spiffe:
+                              description: |-
+                                Optional SPIFFE selects the store's own SPIFFE identity as the JWT
+                                credential. The controller fetches a JWT-SVID for this store object
+                                from the SPIFFE Broker API and exchanges it with Vault using the
+                                JWT/OIDC authentication method. The controller must be started with
+                                the SPIFFE Broker API configured for this to work.
+                              properties:
+                                audiences:
+                                  description: |-
+                                    Audiences for the JWT-SVID. At least one is required.
+                                    The audience must match what the backend expects, e.g. `vault`
+                                    for Vault JWT auth.
+                                  items:
+                                    type: string
+                                  minItems: 1
+                                  type: array
+                              required:
+                                - audiences
                               type: object
                           required:
                             - path

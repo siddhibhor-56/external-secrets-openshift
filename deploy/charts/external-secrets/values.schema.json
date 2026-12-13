@@ -1036,6 +1036,26 @@
                 }
             }
         },
+        "spiffe": {
+            "type": "object",
+            "properties": {
+                "brokerEndpoint": {
+                    "type": "string"
+                },
+                "brokerIDs": {
+                    "type": "array"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "workloadAPISocket": {
+                    "type": "string"
+                },
+                "workloadAPIVolume": {
+                    "type": "object"
+                }
+            }
+        },
         "storeRequeueInterval": {
             "type": "string"
         },

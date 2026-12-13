@@ -34,6 +34,8 @@ import (
 
 	esv1 "github.com/external-secrets/external-secrets/apis/externalsecrets/v1"
 	ctrlutil "github.com/external-secrets/external-secrets/pkg/controllers/util"
+	"github.com/external-secrets/external-secrets/pkg/spiffe"
+	"github.com/external-secrets/external-secrets/runtime/identity"
 )
 
 const (
@@ -58,6 +60,9 @@ type Manager struct {
 	client          client.Client
 	controllerClass string
 	enableFloodgate bool
+	// broker mints store-scoped SPIFFE identities. It is nil when the
+	// SPIFFE Broker API is not configured on the controller.
+	broker *spiffe.Broker
 
 	// store clients by provider type
 	clientMap map[clientKey]*clientVal
@@ -72,14 +77,17 @@ type clientVal struct {
 	store  esv1.GenericStore
 }
 
-// NewManager constructs a new manager with defaults.
-func NewManager(ctrlClient client.Client, controllerClass string, enableFloodgate bool) *Manager {
+// NewManager constructs a new manager with defaults. The broker may be
+// nil, in which case stores that request a SPIFFE identity fail with
+// identity.ErrNotConfigured.
+func NewManager(ctrlClient client.Client, controllerClass string, enableFloodgate bool, broker *spiffe.Broker) *Manager {
 	log := ctrl.Log.WithName("clientmanager")
 	return &Manager{
 		log:             log,
 		client:          ctrlClient,
 		controllerClass: controllerClass,
 		enableFloodgate: enableFloodgate,
+		broker:          broker,
 		clientMap:       make(map[clientKey]*clientVal),
 	}
 }
@@ -99,6 +107,13 @@ func (m *Manager) GetFromStore(ctx context.Context, store esv1.GenericStore, nam
 	m.log.V(1).Info("creating new client",
 		"provider", fmt.Sprintf("%T", storeProvider),
 		"store", fmt.Sprintf("%s/%s", store.GetNamespace(), store.GetName()))
+	// Bind a store-scoped identity handle so providers that authenticate
+	// with the store's own SPIFFE identity can mint tokens for exactly
+	// this store. This is the only NewClient call site in pkg; any other
+	// path that builds provider clients must bind the handle the same way.
+	if m.broker != nil {
+		ctx = identity.WithStore(ctx, m.broker.For(store))
+	}
 	// secret client is created only if we are going to refresh
 	// this skip an unnecessary check/request in the case we are not going to do anything
 	secretClient, err = storeProvider.NewClient(ctx, store, m.client, namespace)

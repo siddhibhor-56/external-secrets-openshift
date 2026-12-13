@@ -40,6 +40,7 @@ const (
 	errInvalidCertSec         = "invalid Auth.Cert.SecretRef: %w"
 	errInvalidJwtSec          = "invalid Auth.Jwt.SecretRef: %w"
 	errInvalidJwtK8sSA        = "invalid Auth.Jwt.KubernetesServiceAccountToken.ServiceAccountRef: %w"
+	errInvalidJwtSPIFFE       = "invalid Auth.Jwt.SPIFFE: at least one audience is required"
 	errInvalidKubeSA          = "invalid Auth.Kubernetes.ServiceAccountRef: %w"
 	errInvalidKubeSec         = "invalid Auth.Kubernetes.SecretRef: %w"
 	errInvalidLdapSec         = "invalid Auth.Ldap.SecretRef: %w"
@@ -101,6 +102,10 @@ func (p *Provider) ValidateStore(store esv1.GenericStore) (admission.Warnings, e
 			} else if vaultProvider.Auth.Jwt.KubernetesServiceAccountToken != nil {
 				if err := esutils.ValidateReferentServiceAccountSelector(store, vaultProvider.Auth.Jwt.KubernetesServiceAccountToken.ServiceAccountRef); err != nil {
 					return nil, fmt.Errorf(errInvalidJwtK8sSA, err)
+				}
+			} else if vaultProvider.Auth.Jwt.SPIFFE != nil {
+				if len(vaultProvider.Auth.Jwt.SPIFFE.Audiences) == 0 {
+					return nil, errors.New(errInvalidJwtSPIFFE)
 				}
 			} else {
 				return nil, errors.New(errJwtNoTokenSource)

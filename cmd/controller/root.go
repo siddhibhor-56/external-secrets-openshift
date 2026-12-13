@@ -54,6 +54,7 @@ import (
 	"github.com/external-secrets/external-secrets/pkg/controllers/secretstore"
 	"github.com/external-secrets/external-secrets/pkg/controllers/secretstore/cssmetrics"
 	"github.com/external-secrets/external-secrets/pkg/controllers/secretstore/ssmetrics"
+	"github.com/external-secrets/external-secrets/pkg/spiffe"
 	"github.com/external-secrets/external-secrets/runtime/esutils"
 	"github.com/external-secrets/external-secrets/runtime/feature"
 
@@ -112,6 +113,11 @@ var (
 	tlsCurvePreferences                   []string
 	enableHTTP2                           bool
 	allowGenericTargets                   bool
+
+	// SPIFFE Broker API (alpha).
+	experimentalEnableSPIFFEBroker bool
+	spiffeBrokerEndpoint           string
+	spiffeBrokerIDs                []string
 )
 
 const (
@@ -206,6 +212,30 @@ var rootCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
+		// The controller acts as a SPIFFE Broker when the feature flag and
+		// the broker settings are provided. The broker owns the controller's
+		// own X509-SVID and the single gRPC connection to the Broker API;
+		// providers receive store-scoped identity handles through the
+		// context.
+		var broker *spiffe.Broker
+		if experimentalEnableSPIFFEBroker {
+			broker, err = spiffe.New(spiffe.Config{
+				BrokerEndpoint: spiffeBrokerEndpoint,
+				BrokerIDs:      spiffeBrokerIDs,
+				Log:            ctrl.Log,
+			})
+			if err != nil {
+				setupLog.Error(err, "unable to start the spiffe broker api client")
+				os.Exit(1)
+			}
+			if err := mgr.Add(broker); err != nil {
+				setupLog.Error(err, "unable to add the spiffe broker api client to the manager")
+				os.Exit(1)
+			}
+			setupLog.Info("spiffe broker api integration enabled",
+				"endpoint", spiffeBrokerEndpoint)
+		}
+
 		// we create a special client for accessing secrets in the ExternalSecret reconcile loop.
 		// by default, it is the same as the normal client, but if `--enable-managed-secrets-caching`
 		// is set, we use a special client that only caches secrets managed by an ExternalSecret.
@@ -228,6 +258,7 @@ var rootCmd = &cobra.Command{
 				ControllerClass:   controllerClass,
 				RequeueInterval:   storeRequeueInterval,
 				PushSecretEnabled: enablePushSecretReconciler,
+				Broker:            broker,
 			}).SetupWithManager(mgr, ctrlcommon.BuildControllerOptions(concurrent)); err != nil {
 				setupLog.Error(err, errCreateController, "controller", "SecretStore")
 				os.Exit(1)
@@ -243,6 +274,7 @@ var rootCmd = &cobra.Command{
 				ControllerClass:   controllerClass,
 				RequeueInterval:   storeRequeueInterval,
 				PushSecretEnabled: enablePushSecretReconciler,
+				Broker:            broker,
 			}).SetupWithManager(mgr, ctrlcommon.BuildControllerOptions(concurrent)); err != nil {
 				setupLog.Error(err, errCreateController, "controller", "ClusterSecretStore")
 				os.Exit(1)
@@ -270,6 +302,7 @@ var rootCmd = &cobra.Command{
 			EnableFloodGate:                    enableFloodGate,
 			EnableGeneratorState:               enableGeneratorState,
 			AllowGenericTargets:                allowGenericTargets,
+			Broker:                             broker,
 		}).SetupWithManager(cmd.Context(), mgr, ctrlcommon.BuildControllerOptions(concurrent)); err != nil {
 			setupLog.Error(err, errCreateController, "controller", "ExternalSecret")
 			os.Exit(1)
@@ -284,6 +317,7 @@ var rootCmd = &cobra.Command{
 				ClusterSecretStoreEnabled: enableClusterStoreReconciler,
 				RestConfig:                mgr.GetConfig(),
 				RequeueInterval:           time.Hour,
+				Broker:                    broker,
 			}).SetupWithManager(cmd.Context(), mgr, ctrlcommon.BuildControllerOptions(concurrent)); err != nil {
 				setupLog.Error(err, errCreateController, "controller", "PushSecret")
 				os.Exit(1)
@@ -405,6 +439,17 @@ func init() {
 		"If set, HTTP/2 will be enabled for the metrics server")
 	rootCmd.Flags().
 		BoolVar(&allowGenericTargets, "unsafe-allow-generic-targets", false, "Enable support for creating generic resources (ConfigMaps, Custom Resources). WARNING: Using generic resources, please sure all policies are correctly configured.")
+	// SPIFFE Broker API (alpha). Flag names match Flux so operators
+	// running both see the same vocabulary. The feature needs the alpha
+	// flag, the broker endpoint, at least one broker ID and the
+	// SPIFFE_ENDPOINT_SOCKET environment variable pointing at the
+	// Workload API socket.
+	rootCmd.Flags().BoolVar(&experimentalEnableSPIFFEBroker, "experimental-enable-spiffe-broker", false,
+		"EXPERIMENTAL: enable the SPIFFE Broker API integration. Stores can then authenticate with their own SPIFFE identity (e.g. vault auth.jwt.spiffe). Requires --spiffe-broker-endpoint, --spiffe-broker-id and the SPIFFE Workload API socket (SPIFFE_ENDPOINT_SOCKET).")
+	rootCmd.Flags().StringVar(&spiffeBrokerEndpoint, "spiffe-broker-endpoint", "",
+		"gRPC target of the SPIFFE Broker API endpoint, e.g. dns:///spire-agent.spire-system.svc:443. Only used when --experimental-enable-spiffe-broker is set.")
+	rootCmd.Flags().StringArrayVar(&spiffeBrokerIDs, "spiffe-broker-id", nil,
+		"SPIFFE ID, or ID prefix when it ends with a slash, that the SPIFFE Broker API server must present. Repeatable. Only used when --experimental-enable-spiffe-broker is set.")
 	fs := feature.Features()
 	for _, f := range fs {
 		rootCmd.Flags().AddFlagSet(f.Flags)

@@ -351,6 +351,16 @@ const (
 	ReasonStoreValid        = "Valid"
 	StoreUnmaintained       = "StoreUnmaintained"
 	StoreDeprecated         = "StoreDeprecated"
+
+	// ReasonSPIFFENotConfigured indicates the store requests a SPIFFE identity
+	// but the controller was started without the SPIFFE Broker API configured.
+	ReasonSPIFFENotConfigured = "SPIFFENotConfigured"
+	// ReasonSPIFFEPermissionDenied indicates the SPIFFE runtime refused to
+	// issue an identity for the store.
+	ReasonSPIFFEPermissionDenied = "SPIFFEPermissionDenied"
+	// ReasonSPIFFEBrokerUnavailable indicates the SPIFFE Broker API could not
+	// be reached while fetching an identity for the store.
+	ReasonSPIFFEBrokerUnavailable = "SPIFFEBrokerUnavailable"
 )
 
 // SecretStoreStatusCondition contains condition information for a SecretStore.

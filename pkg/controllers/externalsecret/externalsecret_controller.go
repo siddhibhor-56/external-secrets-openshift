@@ -59,6 +59,7 @@ import (
 	"github.com/external-secrets/external-secrets/pkg/controllers/externalsecret/esmetrics"
 	ctrlmetrics "github.com/external-secrets/external-secrets/pkg/controllers/metrics"
 	ctrlutil "github.com/external-secrets/external-secrets/pkg/controllers/util"
+	"github.com/external-secrets/external-secrets/pkg/spiffe"
 	"github.com/external-secrets/external-secrets/runtime/esutils"
 	"github.com/external-secrets/external-secrets/runtime/esutils/resolvers"
 
@@ -165,6 +166,9 @@ type Reconciler struct {
 	EnableGeneratorState               bool
 	AllowGenericTargets                bool
 	recorder                           record.EventRecorder
+	// Broker mints store-scoped SPIFFE identities. It is nil when the
+	// SPIFFE Broker API is not configured on the controller.
+	Broker *spiffe.Broker
 
 	// informerManager manages dynamic informers for generic targets
 	informerManager InformerManager

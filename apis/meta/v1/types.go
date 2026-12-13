@@ -64,3 +64,19 @@ type ServiceAccountSelector struct {
 	// +optional
 	Audiences []string `json:"audiences,omitempty"`
 }
+
+// SPIFFEIdentity selects the store's own SPIFFE identity as the
+// credential. The identity is a JWT-SVID fetched from the SPIFFE Broker API
+// for the SecretStore or ClusterSecretStore object.
+//
+// The controller must be started with the SPIFFE Broker API configured
+// (see the `spiffe` controller flags) for stores using this auth method.
+// The SPIFFE runtime decides which SPIFFE ID the store receives; ESO only
+// sends a reference to the store object.
+type SPIFFEIdentity struct {
+	// Audiences for the JWT-SVID. At least one is required.
+	// The audience must match what the backend expects, e.g. `vault`
+	// for Vault JWT auth.
+	// +kubebuilder:validation:MinItems=1
+	Audiences []string `json:"audiences"`
+}

@@ -24,11 +24,12 @@ import (
 
 	esv1 "github.com/external-secrets/external-secrets/apis/externalsecrets/v1"
 	"github.com/external-secrets/external-secrets/runtime/esutils/resolvers"
+	"github.com/external-secrets/external-secrets/runtime/identity"
 	"github.com/external-secrets/external-secrets/runtime/metrics"
 )
 
 const (
-	errJwtNoTokenSource = "neither `secretRef` nor `kubernetesServiceAccountToken` was supplied as token source for jwt authentication"
+	errJwtNoTokenSource = "neither `secretRef`, `kubernetesServiceAccountToken` nor `spiffe` was supplied as token source for jwt authentication"
 )
 
 func setJwtAuthToken(ctx context.Context, v *client) (bool, error) {
@@ -67,6 +68,13 @@ func (c *client) requestTokenWithJwtAuth(ctx context.Context, jwtAuth *esv1.Vaul
 			k8sServiceAccountToken.ServiceAccountRef,
 			*audiences,
 			*expirationSeconds)
+	} else if jwtAuth.SPIFFE != nil {
+		// The JWT-SVID is minted by core through the identity handle bound
+		// to the context. When the controller has no SPIFFE Broker API
+		// configured, this fails with identity.ErrNotConfigured.
+		var tok identity.Token
+		tok, err = identity.FromContext(ctx).JWT(ctx, jwtAuth.SPIFFE.Audiences)
+		jwt = tok.Value
 	} else {
 		err = errors.New(errJwtNoTokenSource)
 	}
