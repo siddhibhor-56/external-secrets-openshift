@@ -131,6 +131,39 @@ func TestValidateStore(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "valid jwt spiffe",
+			args: args{
+				auth: esv1.VaultAuth{
+					Jwt: &esv1.VaultJwtAuth{
+						SPIFFE: &esmeta.SPIFFEIdentity{
+							Audiences: []string{"vault"},
+						},
+					},
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "invalid jwt spiffe without audiences",
+			args: args{
+				auth: esv1.VaultAuth{
+					Jwt: &esv1.VaultJwtAuth{
+						SPIFFE: &esmeta.SPIFFEIdentity{},
+					},
+				},
+			},
+			wantErr: true,
+		},
+		{
+			name: "jwt without any token source",
+			args: args{
+				auth: esv1.VaultAuth{
+					Jwt: &esv1.VaultJwtAuth{},
+				},
+			},
+			wantErr: true,
+		},
+		{
 			name: "invalid kubernetes sa",
 			args: args{
 				auth: esv1.VaultAuth{

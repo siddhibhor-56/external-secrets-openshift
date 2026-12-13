@@ -34,6 +34,7 @@ import (
 	esv1alpha1 "github.com/external-secrets/external-secrets/apis/externalsecrets/v1alpha1"
 	ctrlmetrics "github.com/external-secrets/external-secrets/pkg/controllers/metrics"
 	"github.com/external-secrets/external-secrets/pkg/controllers/secretstore/ssmetrics"
+	"github.com/external-secrets/external-secrets/pkg/spiffe"
 
 	// Loading registered providers.
 	_ "github.com/external-secrets/external-secrets/pkg/register"
@@ -48,6 +49,9 @@ type StoreReconciler struct {
 	RequeueInterval   time.Duration
 	ControllerClass   string
 	PushSecretEnabled bool
+	// Broker mints store-scoped SPIFFE identities. It is nil when the
+	// SPIFFE Broker API is not configured on the controller.
+	Broker *spiffe.Broker
 }
 
 // Reconcile is part of the main kubernetes reconciliation loop which aims to
@@ -67,6 +71,7 @@ func (r *StoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 	err := r.Get(ctx, req.NamespacedName, &ss)
 	if apierrors.IsNotFound(err) {
 		ssmetrics.RemoveMetrics(req.Namespace, req.Name)
+		r.Broker.EvictStore(esapi.SecretStoreKind, req.Namespace, req.Name)
 		return ctrl.Result{}, nil
 	} else if err != nil {
 		log.Error(err, "unable to get SecretStore")
@@ -78,6 +83,7 @@ func (r *StoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		GaugeVecGetter:  ssmetrics.GetGaugeVec,
 		Recorder:        r.recorder,
 		RequeueInterval: r.RequeueInterval,
+		Broker:          r.Broker,
 	})
 }
 

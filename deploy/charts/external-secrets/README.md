@@ -266,6 +266,12 @@ The command removes all the Kubernetes components associated with the chart and 
 | serviceMonitor.relabelings | list | `[]` | Relabel configs to apply to samples before ingestion. [Relabeling](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#relabel_config) |
 | serviceMonitor.renderMode | string | `"skipIfMissing"` | How should we react to missing CRD "`monitoring.coreos.com/v1/ServiceMonitor`"  Possible values: - `skipIfMissing`: Only render ServiceMonitor resources if CRD is present, skip if missing. - `failIfMissing`: Fail Helm install if CRD is not present. - `alwaysRender` : Always render ServiceMonitor resources, do not check for CRD. @schema enum: - skipIfMissing - failIfMissing - alwaysRender @schema |
 | serviceMonitor.scrapeTimeout | string | `"25s"` | Timeout if metrics can't be retrieved in given time interval |
+| spiffe | object | `{"brokerEndpoint":"","brokerIDs":[],"enabled":false,"workloadAPISocket":"","workloadAPIVolume":{}}` | SPIFFE Broker API integration (alpha). When enabled, the controller acts as a SPIFFE Broker: it fetches JWT-SVIDs for SecretStore and ClusterSecretStore objects from the SPIFFE Broker API, so stores can authenticate to backends (e.g. Vault JWT auth) with their own SPIFFE identity instead of a stored credential. Requires a SPIFFE runtime (e.g. SPIRE) with the Broker API enabled. |
+| spiffe.brokerEndpoint | string | `""` | gRPC target of the SPIFFE Broker API endpoint, e.g. dns:///spire-agent.spire-system.svc:443 |
+| spiffe.brokerIDs | list | `[]` | SPIFFE IDs, or ID prefixes when they end with a slash, that the SPIFFE Broker API server must present. |
+| spiffe.enabled | bool | `false` | Enable the SPIFFE Broker API integration (alpha). Requires brokerEndpoint, at least one brokerIDs entry and a Workload API socket. |
+| spiffe.workloadAPISocket | string | `""` | Address of the SPIFFE Workload API, passed as SPIFFE_ENDPOINT_SOCKET to the controller, e.g. unix:///spiffe-workload-api/spire-agent.sock |
+| spiffe.workloadAPIVolume | object | `{}` | Volume providing the SPIFFE Workload API socket (e.g. the SPIFFE CSI driver). It is mounted at the directory of workloadAPISocket. Requires workloadAPISocket to be set. |
 | storeRequeueInterval | string | `""` | Default time duration between reconciling (Cluster)SecretStores. |
 | strategy | object | `{}` | Set deployment strategy |
 | systemAuthDelegator | bool | `false` | If true the system:auth-delegator ClusterRole will be added to RBAC |

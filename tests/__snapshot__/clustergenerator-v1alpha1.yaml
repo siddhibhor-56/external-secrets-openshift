@@ -314,6 +314,8 @@ spec:
               key: string
               name: string
               namespace: string
+            spiffe:
+              audiences: [string] # minItems 1 of type string
           kubernetes:
             mountPath: "kubernetes"
             role: string

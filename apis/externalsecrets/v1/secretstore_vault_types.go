@@ -307,6 +307,7 @@ type VaultKubernetesServiceAccountTokenAuth struct {
 // VaultJwtAuth authenticates with Vault using the JWT/OIDC authentication
 // method, with the role name and a token stored in a Kubernetes Secret resource or
 // a Kubernetes service account token retrieved via `TokenRequest`.
+// Exactly one of `secretRef`, `kubernetesServiceAccountToken` or `spiffe` must be specified.
 type VaultJwtAuth struct {
 	// Path where the JWT authentication backend is mounted
 	// in Vault, e.g: "jwt"
@@ -327,6 +328,14 @@ type VaultJwtAuth struct {
 	// a token for with the `TokenRequest` API.
 	// +optional
 	KubernetesServiceAccountToken *VaultKubernetesServiceAccountTokenAuth `json:"kubernetesServiceAccountToken,omitempty"`
+
+	// Optional SPIFFE selects the store's own SPIFFE identity as the JWT
+	// credential. The controller fetches a JWT-SVID for this store object
+	// from the SPIFFE Broker API and exchanges it with Vault using the
+	// JWT/OIDC authentication method. The controller must be started with
+	// the SPIFFE Broker API configured for this to work.
+	// +optional
+	SPIFFE *esmeta.SPIFFEIdentity `json:"spiffe,omitempty"`
 }
 
 // VaultCertAuth authenticates with Vault using the JWT/OIDC authentication

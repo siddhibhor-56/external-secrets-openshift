@@ -204,6 +204,28 @@ vault:
   # -- Maximum size of Vault token cache. Only used if enableTokenCache is true.
   tokenCacheSize: 262144
 
+# -- SPIFFE Broker API integration (alpha). When enabled, the controller acts
+# as a SPIFFE Broker: it fetches JWT-SVIDs for SecretStore and ClusterSecretStore
+# objects from the SPIFFE Broker API, so stores can authenticate to backends
+# (e.g. Vault JWT auth) with their own SPIFFE identity instead of a stored
+# credential. Requires a SPIFFE runtime (e.g. SPIRE) with the Broker API enabled.
+spiffe:
+  # -- Enable the SPIFFE Broker API integration (alpha). Requires brokerEndpoint, at least one brokerIDs entry and a Workload API socket.
+  enabled: false
+  # -- gRPC target of the SPIFFE Broker API endpoint, e.g. dns:///spire-agent.spire-system.svc:443
+  brokerEndpoint: ""
+  # -- SPIFFE IDs, or ID prefixes when they end with a slash, that the SPIFFE Broker API server must present.
+  brokerIDs: []
+  # -- Address of the SPIFFE Workload API, passed as SPIFFE_ENDPOINT_SOCKET to the controller, e.g. unix:///spiffe-workload-api/spire-agent.sock
+  workloadAPISocket: ""
+  # -- Volume providing the SPIFFE Workload API socket (e.g. the SPIFFE CSI driver).
+  # It is mounted at the directory of workloadAPISocket. Requires workloadAPISocket to be set.
+  workloadAPIVolume: {}
+  #  name: spiffe-workload-api
+  #  csi:
+  #    driver: csi.spiffe.io
+  #    readOnly: true
+
 # -- Specifies the number of concurrent ExternalSecret Reconciles external-secret executes at
 # a time.
 concurrent: 1

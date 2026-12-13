@@ -37,6 +37,7 @@ import (
 	esv1alpha1 "github.com/external-secrets/external-secrets/apis/externalsecrets/v1alpha1"
 	"github.com/external-secrets/external-secrets/pkg/controllers/secretstore/metrics"
 	ctrlutil "github.com/external-secrets/external-secrets/pkg/controllers/util"
+	"github.com/external-secrets/external-secrets/pkg/spiffe"
 
 	// Load registered providers.
 	_ "github.com/external-secrets/external-secrets/pkg/register"
@@ -66,6 +67,9 @@ type Opts struct {
 	GaugeVecGetter  metrics.GaugeVevGetter
 	Recorder        record.EventRecorder
 	RequeueInterval time.Duration
+	// Broker mints store-scoped SPIFFE identities. It is nil when the
+	// SPIFFE Broker API is not configured on the controller.
+	Broker *spiffe.Broker
 }
 
 func reconcile(ctx context.Context, req ctrl.Request, ss esapi.GenericStore, cl client.Client, isPushSecretEnabled bool, log logr.Logger, opts Opts) (ctrl.Result, error) {
@@ -125,7 +129,7 @@ func reconcile(ctx context.Context, req ctrl.Request, ss esapi.GenericStore, cl 
 	// validateStore modifies the store conditions
 	// we have to patch the status
 	log.V(1).Info("validating")
-	err := validateStore(ctx, req.Namespace, opts.ControllerClass, ss, cl, opts.GaugeVecGetter, opts.Recorder)
+	err := validateStore(ctx, req.Namespace, opts.ControllerClass, ss, cl, opts.GaugeVecGetter, opts.Recorder, opts.Broker)
 	if err != nil {
 		log.Error(err, "unable to validate store")
 		// in case of validation status unknown, validateStore will mark
@@ -195,8 +199,8 @@ func coarseCapabilities(fine esapi.SecretStoreFineCapabilities) esapi.SecretStor
 // validateStore tries to construct a new client
 // if it fails sets a condition and writes events.
 func validateStore(ctx context.Context, namespace, controllerClass string, store esapi.GenericStore,
-	client client.Client, gaugeVecGetter metrics.GaugeVevGetter, recorder record.EventRecorder) error {
-	mgr := NewManager(client, controllerClass, false)
+	client client.Client, gaugeVecGetter metrics.GaugeVevGetter, recorder record.EventRecorder, broker *spiffe.Broker) error {
+	mgr := NewManager(client, controllerClass, false, broker)
 	defer func() {
 		_ = mgr.Close(ctx)
 	}()
@@ -207,6 +211,11 @@ func validateStore(ctx context.Context, namespace, controllerClass string, store
 		reason, msg := esapi.ReasonInvalidProviderConfig, errUnableCreateClient
 		if detail := ctrlutil.SafeMessage(err); detail != "" && errors.Is(err, ErrProviderResolution) {
 			reason, msg = esapi.ReasonProviderNotFound, detail
+		} else if r, detail, ok := spiffe.StoreConditionReason(err); ok {
+			// Broker failures surface with the broker's message: the text is
+			// composed by ESO from the mTLS-protected Broker API, never from
+			// provider payloads.
+			reason, msg = r, detail
 		}
 		cond := NewSecretStoreCondition(esapi.SecretStoreReady, v1.ConditionFalse, reason, msg)
 		SetExternalSecretCondition(store, *cond, gaugeVecGetter)

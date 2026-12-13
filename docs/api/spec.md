@@ -14145,7 +14145,8 @@ VaultAwsJWTAuth
 <p>
 <p>VaultJwtAuth authenticates with Vault using the JWT/OIDC authentication
 method, with the role name and a token stored in a Kubernetes Secret resource or
-a Kubernetes service account token retrieved via <code>TokenRequest</code>.</p>
+a Kubernetes service account token retrieved via <code>TokenRequest</code>.
+Exactly one of <code>secretRef</code>, <code>kubernetesServiceAccountToken</code> or <code>spiffe</code> must be specified.</p>
 </p>
 <table>
 <thead>
@@ -14208,6 +14209,24 @@ VaultKubernetesServiceAccountTokenAuth
 <em>(Optional)</em>
 <p>Optional ServiceAccountToken specifies the Kubernetes service account for which to request
 a token for with the <code>TokenRequest</code> API.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>spiffe</code></br>
+<em>
+<a href="https://pkg.go.dev/github.com/external-secrets/external-secrets/apis/meta/v1#SPIFFEIdentity">
+External Secrets meta/v1.SPIFFEIdentity
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>Optional SPIFFE selects the store&rsquo;s own SPIFFE identity as the JWT
+credential. The controller fetches a JWT-SVID for this store object
+from the SPIFFE Broker API and exchanges it with Vault using the
+JWT/OIDC authentication method. The controller must be started with
+the SPIFFE Broker API configured for this to work.</p>
 </td>
 </tr>
 </tbody>

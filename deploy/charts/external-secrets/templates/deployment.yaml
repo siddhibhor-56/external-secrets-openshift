@@ -137,6 +137,15 @@ spec:
           {{- if and .Values.vault.enableTokenCache .Values.vault.tokenCacheSize }}
           - --vault-token-cache-size={{ .Values.vault.tokenCacheSize }}
           {{- end }}
+          {{- if .Values.spiffe.enabled }}
+          - --experimental-enable-spiffe-broker=true
+          {{- with .Values.spiffe.brokerEndpoint }}
+          - --spiffe-broker-endpoint={{ . }}
+          {{- end }}
+          {{- range .Values.spiffe.brokerIDs }}
+          - --spiffe-broker-id={{ . }}
+          {{- end }}
+          {{- end }}
           {{- if .Values.concurrent }}
           - --concurrent={{ .Values.concurrent }}
           {{- end }}
@@ -190,17 +199,30 @@ spec:
           readinessProbe:
           {{- toYaml .Values.readinessProbe.spec | nindent 12 }}
           {{- end }}
-          {{- with .Values.extraEnv }}
+          {{- if or .Values.extraEnv (and .Values.spiffe.enabled .Values.spiffe.workloadAPISocket) }}
           env:
+            {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- if and .Values.spiffe.enabled .Values.spiffe.workloadAPISocket }}
+            - name: SPIFFE_ENDPOINT_SOCKET
+              value: {{ .Values.spiffe.workloadAPISocket | quote }}
+            {{- end }}
           {{- end }}
           {{- with .Values.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if .Values.extraVolumeMounts }}
+          {{- if or .Values.extraVolumeMounts (and .Values.spiffe.enabled .Values.spiffe.workloadAPIVolume .Values.spiffe.workloadAPISocket) }}
           volumeMounts:
-          {{- toYaml .Values.extraVolumeMounts | nindent 12 }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- if and .Values.spiffe.enabled .Values.spiffe.workloadAPIVolume .Values.spiffe.workloadAPISocket }}
+            - name: {{ .Values.spiffe.workloadAPIVolume.name | default "spiffe-workload-api" }}
+              mountPath: {{ dir (trimPrefix "unix://" .Values.spiffe.workloadAPISocket) }}
+              readOnly: true
+            {{- end }}
           {{- end }}
         {{- if .Values.extraContainers }}
           {{ toYaml .Values.extraContainers | nindent 8 }}
@@ -218,9 +240,16 @@ spec:
       hostAliases:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if .Values.extraVolumes }}
+      {{- if or .Values.extraVolumes (and .Values.spiffe.enabled .Values.spiffe.workloadAPIVolume .Values.spiffe.workloadAPISocket) }}
       volumes:
-      {{- toYaml .Values.extraVolumes | nindent 8 }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if and .Values.spiffe.enabled .Values.spiffe.workloadAPIVolume .Values.spiffe.workloadAPISocket }}
+        {{- $spiffeVolume := deepCopy .Values.spiffe.workloadAPIVolume }}
+        {{- $_ := set $spiffeVolume "name" (.Values.spiffe.workloadAPIVolume.name | default "spiffe-workload-api") }}
+        - {{ toYaml $spiffeVolume | nindent 10 | trim }}
+        {{- end }}
       {{- end }}
       {{- with .Values.nodeSelector | default .Values.global.nodeSelector }}
       nodeSelector:

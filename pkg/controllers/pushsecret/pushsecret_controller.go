@@ -52,6 +52,7 @@ import (
 	"github.com/external-secrets/external-secrets/pkg/controllers/pushsecret/psmetrics"
 	"github.com/external-secrets/external-secrets/pkg/controllers/secretstore"
 	ctrlutil "github.com/external-secrets/external-secrets/pkg/controllers/util"
+	"github.com/external-secrets/external-secrets/pkg/spiffe"
 	"github.com/external-secrets/external-secrets/runtime/esutils"
 	"github.com/external-secrets/external-secrets/runtime/esutils/resolvers"
 	"github.com/external-secrets/external-secrets/runtime/statemanager"
@@ -87,6 +88,9 @@ type Reconciler struct {
 	RequeueInterval           time.Duration
 	ControllerClass           string
 	ClusterSecretStoreEnabled bool
+	// Broker mints store-scoped SPIFFE identities. It is nil when the
+	// SPIFFE Broker API is not configured on the controller.
+	Broker *spiffe.Broker
 }
 
 // storeInfo holds the identifying attributes of a secret store for per-store processing.
@@ -184,7 +188,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	defer func() { pushSecretReconcileDuration.With(resourceLabels).Set(float64(time.Since(start))) }()
 
 	var ps esapi.PushSecret
-	mgr := secretstore.NewManager(r.Client, r.ControllerClass, false)
+	mgr := secretstore.NewManager(r.Client, r.ControllerClass, false, r.Broker)
 	defer func() {
 		_ = mgr.Close(ctx)
 	}()
